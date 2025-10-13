@@ -1,0 +1,16 @@
+.vscode/**
+.vscode-test/**
+src/**
+.git/**
+.gitignore
+**/*.map
+**/*.ts
+**/tsconfig.json
+**/.eslintrc.json
+**/.prettierrc*
+**/.editorconfig
+**/*.spec.*
+**/*.test.*
+data/**
+**/*.md
+!README.md

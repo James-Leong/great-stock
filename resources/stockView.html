@@ -1,0 +1,200 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src {{cspSource}} https: data:; script-src 'nonce-{{nonce}}'; style-src 'unsafe-inline' {{cspSource}};">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stocks</title>
+  <style>
+    body { font-family: sans-serif; padding: 8px; color: var(--vscode-foreground); background-color: var(--vscode-editor-background); }
+    .searchBox { display:flex; gap:8px; margin-bottom:8px; }
+    input[type="text"] { width:100%; padding:6px 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); }
+    .list { max-height: 220px; overflow:auto; border: 1px solid var(--vscode-panel-border); border-radius:4px; }
+    .item { padding:6px; border-bottom:1px solid var(--vscode-panel-border); cursor:pointer; }
+    .item:hover { background-color: var(--vscode-list-hoverBackground); }
+    .item.active { background-color: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+    .error { color: var(--vscode-errorForeground); }
+    .muted { color: var(--vscode-descriptionForeground); }
+    .selected { margin-top: 12px; padding:8px; border:1px solid var(--vscode-panel-border); border-radius:4px; }
+    .title { font-weight:bold; margin-bottom:4px; }
+  </style>
+</head>
+<body>
+  <h3>搜索并选择股票</h3>
+  <div class="searchBox">
+    <input id="q" type="text" placeholder="输入股票代码或名称，支持模糊匹配" autocomplete="off" />
+  </div>
+  <div class="muted" id="hint">输入至少 2 个字符开始搜索</div>
+  <div class="list" id="list"></div>
+  <div class="selected" id="selected" style="display:none">
+    <div class="title">已选择</div>
+    <div id="selTicker"></div>
+    <div id="selName" class="muted"></div>
+    <div id="selPrice" class="muted"></div>
+  </div>
+
+  <script nonce="{{nonce}}">
+    const vscode = acquireVsCodeApi();
+    const listEl = document.getElementById('list');
+    const hintEl = document.getElementById('hint');
+    const qEl = document.getElementById('q');
+    const selectedBox = document.getElementById('selected');
+    const selTicker = document.getElementById('selTicker');
+    const selName = document.getElementById('selName');
+    const selPrice = document.getElementById('selPrice');
+    let currentResults = [];
+    let activeIndex = -1;
+  // token to guard against out-of-order async search responses
+  let currentSearchToken = 0;
+
+    function setActive(index) {
+      const items = listEl.querySelectorAll('.item');
+      if (!items.length) { activeIndex = -1; return; }
+      if (index < 0) index = 0;
+      if (index >= items.length) index = items.length - 1;
+      for (let i = 0; i < items.length; i++) {
+        const el = items[i];
+        if (i === index) el.classList.add('active'); else el.classList.remove('active');
+      }
+      activeIndex = index;
+      // ensure visible
+      const activeEl = items[activeIndex];
+      if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+        activeEl.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function showSelected(sel) {
+      if (!sel || !sel.ticker) { selectedBox.style.display = 'none'; return; }
+      selectedBox.style.display = '';
+      selTicker.textContent = sel.ticker;
+      selName.textContent = sel.detail ? (sel.detail.sec_short_name || sel.detail.name || '') : '';
+      if (sel.price) {
+        const close = (sel.price.close_price ?? sel.price.close ?? null);
+        const chg = (sel.price.chg ?? sel.price.change ?? null);
+        const chgPct = (sel.price.chg_pct ?? sel.price.change_pct ?? null);
+        let changeStr = '';
+        if (typeof chg === 'number') {
+          const arrow = chg > 0 ? '▲' : (chg < 0 ? '▼' : '');
+          changeStr = arrow + Math.abs(chg);
+        }
+        let pctStr = '';
+        if (typeof chgPct === 'number') pctStr = ' (' + (chgPct * 100).toFixed(2) + '%)';
+        selPrice.textContent = ('价格：' + (close ?? '') + ' ' + changeStr + pctStr).trim();
+      } else {
+        selPrice.textContent = '';
+      }
+    }
+
+    function renderList(items) {
+      listEl.innerHTML = '';
+      currentResults = Array.isArray(items) ? items.slice() : [];
+      activeIndex = -1;
+      if (!currentResults.length) return;
+      currentResults.forEach((s, idx) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+        const ticker = (s.ticker_symbol || s.ticker || 'N/A');
+        const name = (s.sec_short_name || s.name || '');
+        div.textContent = ticker + ' - ' + name;
+        div.onclick = () => {
+          // bump token to invalidate any in-flight searches
+          currentSearchToken++;
+          // cancel pending debounced search if any
+          if (tmr) { clearTimeout(tmr); tmr = null; }
+          // clear UI immediately
+          qEl.value = '';
+          hintEl.textContent = '选择已同步到状态栏';
+          vscode.postMessage({ command: 'selectStock', ticker });
+          // optimistically collapse list
+          listEl.innerHTML = '';
+        };
+        listEl.appendChild(div);
+      });
+      // default highlight first item
+      setActive(0);
+    }
+
+    // debounce search input
+    let tmr = null;
+    qEl.addEventListener('input', () => {
+      const q = qEl.value.trim();
+      if (tmr) clearTimeout(tmr);
+      if (q.length < 2) { hintEl.textContent = '输入至少 2 个字符开始搜索'; renderList([]); return; }
+      hintEl.textContent = '正在搜索...';
+      tmr = setTimeout(() => {
+        const myToken = ++currentSearchToken;
+        vscode.postMessage({ command: 'searchStocks', query: q, token: myToken });
+      }, 200);
+    });
+
+    // keyboard navigation on the search box
+    qEl.addEventListener('keydown', (e) => {
+      const key = e.key;
+      if (key === 'ArrowDown') {
+        if (currentResults.length) {
+          e.preventDefault();
+          setActive(activeIndex < 0 ? 0 : activeIndex + 1);
+        }
+      } else if (key === 'ArrowUp') {
+        if (currentResults.length) {
+          e.preventDefault();
+          setActive(activeIndex <= 0 ? 0 : activeIndex - 1);
+        }
+      } else if (key === 'Enter') {
+        if (currentResults.length && activeIndex >= 0) {
+          e.preventDefault();
+          const s = currentResults[activeIndex];
+          const ticker = (s.ticker_symbol || s.ticker || '');
+          if (ticker) {
+            // invalidate in-flight searches and clear input
+            currentSearchToken++;
+            if (tmr) { clearTimeout(tmr); tmr = null; }
+            qEl.value = '';
+            hintEl.textContent = '选择已同步到状态栏';
+            vscode.postMessage({ command: 'selectStock', ticker });
+            listEl.innerHTML = '';
+          }
+        }
+      }
+    });
+
+    window.addEventListener('message', event => {
+      const msg = event.data;
+      if (msg.type === 'searchResults') {
+        // Drop stale responses: token mismatch or input changed such that it no longer matches the query requirement
+        if (typeof msg.token === 'number' && msg.token !== currentSearchToken) {
+          return; // stale
+        }
+        const qNow = qEl.value.trim();
+        if (qNow.length < 2) {
+          // input cleared or too short; ignore results
+          return;
+        }
+        // Optional: if extension echoed query, ensure it matches current input prefix (best-effort)
+        if (typeof msg.query === 'string' && msg.query.trim() !== qNow) {
+          // user has typed more/less; ignore outdated list
+          return;
+        }
+        hintEl.textContent = (msg.data && msg.data.length) ? ('找到 ' + msg.data.length + ' 条结果') : '未找到匹配结果';
+        renderList(msg.data || []);
+      }
+      if (msg.type === 'selectedStock') {
+        showSelected({ ticker: msg.ticker, detail: msg.detail, price: msg.price });
+        // Do not change search input here; selection handlers already cleared and bumped token.
+        // If selection came from status bar restore, keep current input untouched.
+        if (!qEl.value) {
+          hintEl.textContent = '选择已同步到状态栏';
+        }
+      }
+      if (msg.type === 'error') {
+        hintEl.textContent = msg.message || '发生错误';
+        hintEl.className = 'error';
+      }
+    });
+
+    // initial: ask for current selected
+    vscode.postMessage({ command: 'getSelected' });
+  </script>
+</body>
+</html>

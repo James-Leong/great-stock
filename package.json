@@ -1,0 +1,151 @@
+{
+  "name": "great-stock",
+  "displayName": "Great Stock",
+  "description": "在 VS Code 底部 Panel 显示股票行情，从数据库读取并可选择股票",
+  "version": "0.0.1",
+  "publisher": "local-dev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com:James-Leong/great-stock.git"
+  },
+  "bugs": {
+    "url": "https://github.com:James-Leong/great-stock/issues"
+  },
+  "homepage": "https://github.com:James-Leong/great-stock#readme",
+  "engines": {
+    "vscode": "^1.74.0",
+    "node": ">=16.14.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "icon": "resources/icon.png",
+  "keywords": [
+    "stock",
+    "stocks",
+    "market",
+    "mongodb",
+    "finance"
+  ],
+  "activationEvents": [
+    "onView:stockView",
+    "onCommand:great-stock.setMongoUri",
+    "onCommand:great-stock.clearSelection",
+    "onCommand:great-stock.selectTicker",
+    "onCommand:great-stock.saveMongoPassword"
+  ],
+  "main": "./out/extension.js",
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p .",
+    "watch": "tsc -w -p .",
+    "pretest": "npm run compile",
+  "test": "node --test test",
+    "lint": "echo 'no lint configured'",
+    "check": "npm run compile",
+    "package": "npx @vscode/vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@types/vscode": "^1.74.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "mongodb": "^5.7.0"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "stockPanelContainer",
+          "title": "Stocks",
+          "icon": "resources/stock.svg"
+        }
+      ]
+    },
+    "views": {
+      "stockPanelContainer": [
+        {
+          "id": "stockView",
+          "name": "行情",
+          "icon": "resources/stock.svg",
+          "type": "webview",
+          "when": "true"
+        }
+      ]
+    },
+    "configuration": {
+      "type": "object",
+  "title": "Great Stock",
+      "properties": {
+        "greatStock.statusBarAlignment": {
+          "type": "string",
+          "enum": ["left", "right"],
+          "default": "left",
+          "description": "状态栏行情显示位置：左侧(left) 或 右侧(right)"
+        },
+        "greatStock.refreshIntervalSeconds": {
+          "type": "number",
+          "default": 15,
+          "minimum": 0,
+          "maximum": 3600,
+          "description": "自动刷新状态栏行情的间隔（秒）。设置为 0 关闭自动刷新"
+        },
+        "greatStock.mongoUri": {
+          "type": "string",
+          "default": "",
+          "description": "完整 MongoDB 连接 URI（优先）。例如 mongodb://user:pass@host:27017"
+        },
+        "greatStock.mongoHost": {
+          "type": "string",
+          "default": "localhost",
+          "description": "MongoDB 主机（用于分项配置）"
+        },
+        "greatStock.mongoPort": {
+          "type": "number",
+          "default": 27017,
+          "description": "MongoDB 端口（用于分项配置）"
+        },
+        "greatStock.mongoDb": {
+          "type": "string",
+          "default": "great_stock",
+          "description": "MongoDB 数据库名称（用于分项配置）"
+        },
+        "greatStock.mongoUser": {
+          "type": "string",
+          "default": "",
+          "description": "MongoDB 用户名（用于分项配置）"
+        },
+        "greatStock.mongoPassword": {
+          "type": "string",
+          "default": "",
+          "description": "MongoDB 密码（用于分项配置）"
+        },
+        "greatStock.mongoOptions": {
+          "type": "string",
+          "default": "",
+          "description": "MongoDB URI 的额外查询参数（例如 ?authSource=admin&ssl=true）"
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "great-stock.setMongoUri",
+        "title": "设置 MongoDB URI"
+      },
+      {
+        "command": "great-stock.clearSelection",
+        "title": "清除已选择的股票"
+      },
+      {
+        "command": "great-stock.selectTicker",
+        "title": "通过命令选择股票"
+      }
+      ,{
+        "command": "great-stock.saveMongoPassword",
+        "title": "在 SecretStorage 中保存 MongoDB 密码"
+      }
+    ]
+  }
+}
