@@ -44,7 +44,7 @@
   "test": "node --test test",
     "lint": "echo 'no lint configured'",
     "check": "npm run compile",
-    "package": "npx @vscode/vsce package --no-dependencies"
+    "package": "npx @vscode/vsce package"
   },
   "devDependencies": {
     "@types/node": "^18.0.0",
