@@ -2,10 +2,8 @@
 
 一个用于 VS Code 的扩展，在编辑器底部 Panel 提供“行情”视图，从 MongoDB 读取股票行情；支持通过搜索框模糊搜索并选择要查看的股票，同时在底部状态栏展示所选股票的最新行情。
 
-> 状态徽章（可在发布到 GitHub 后替换真实链接）：
->
-> - 构建状态: ![CI](https://img.shields.io/github/actions/workflow/status/James-Leong/great-stock/ci.yml?branch=master)
-> - 许可证: ![License](https://img.shields.io/badge/license-MIT-green)
+![CI](https://img.shields.io/github/actions/workflow/status/James-Leong/great-stock/ci.yml?branch=master)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 ## 项目简介
 
@@ -19,36 +17,6 @@
 npm install
 npm run compile
 ```
-
-## 查看插件日志（Output 面板）
-
-本扩展将调试/运行日志写入独立的 Output 通道，便于仅查看本插件的日志而不被其他扩展的输出干扰。
-
-- 在命令面板（F1 / Ctrl+Shift+P）中运行命令：`显示 Great Stock 输出`（命令 id: `great-stock.showLogs`）。
-- 或者打开侧边栏菜单：View -> Output，然后在右上角的下拉列表中选择 `Great Stock`。
-
-日志按行写入，前缀包含 ISO 时间戳与日志级别（例如 `[2025-10-14T08:00:00.000Z] [INFO] ...`）。
-
-如果 Output 通道未打开，执行 `great-stock.showLogs` 会自动打开它。
-
-## 配置日志级别
-
-通过 settings（用户或工作区）可以控制扩展输出的详细程度：
-
-- 配置项：`greatStock.logLevel`
-- 可选值：`"error"`, `"warn"`, `"info"`, `"debug"`
-- 默认：`"info"`
-
-示例（在 settings.json 中添加）：
-
-```json
-{
-	"greatStock.logLevel": "debug"
-}
-```
-
-将日志级别设为 `debug` 可以在开发或排查问题时获取更多细节；设为 `error` 则仅记录错误以减少噪音。
-
 
 2. 准备示例数据（本地 MongoDB，示例脚本位于 `data/init_mongo.js`）：
 
@@ -77,6 +45,17 @@ npm run compile   # 编译 TypeScript
 # 编辑后按 F5 在 Extension Host 中重新加载调试实例
 ```
 
+## 查看插件日志（Output 面板）
+
+本扩展将调试/运行日志写入独立的 Output 通道，便于仅查看本插件的日志而不被其他扩展的输出干扰。
+
+- 在命令面板（F1 / Ctrl+Shift+P）中运行命令：`显示 Great Stock 输出`（命令 id: `great-stock.showLogs`）。
+- 或者打开侧边栏菜单：View -> Output，然后在右上角的下拉列表中选择 `Great Stock`。
+
+日志按行写入，前缀包含 ISO 时间戳与日志级别（例如 `[2025-10-14T08:00:00.000Z] [INFO] ...`）。
+
+如果 Output 通道未打开，执行 `great-stock.showLogs` 会自动打开它。
+
 ## 配置
 
 扩展通过 `greatStock` 配置段读取 MongoDB 连接信息。支持两种配置方式：
@@ -89,6 +68,7 @@ npm run compile   # 编译 TypeScript
 ```json
 {
 	"greatStock.refreshIntervalSeconds": 15,
+	"greatStock.logLevel": "debug",
 	"greatStock.mongoUri": "",
 	"greatStock.mongoHost": "localhost",
 	"greatStock.mongoPort": 27017,
@@ -106,6 +86,14 @@ npm run compile   # 编译 TypeScript
 - `greatStock.refreshIntervalSeconds` 用于控制状态栏所选股票的自动刷新间隔（单位：秒）。
 - 设为 0 可关闭自动刷新。
 - 修改该设置会即时生效（无需重启扩展）。
+
+通过 settings（用户或工作区）可以控制扩展输出的详细程度：
+
+- 配置项：`greatStock.logLevel`
+- 可选值：`"error"`, `"warn"`, `"info"`, `"debug"`
+- 默认：`"info"`
+
+将日志级别设为 `debug` 可以在开发或排查问题时获取更多细节；设为 `error` 则仅记录错误以减少噪音。
 
 ## 可用命令
 
