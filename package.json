@@ -53,7 +53,7 @@
     "typescript": "^5.0.0"
   },
   "dependencies": {
-    "mongodb": "^5.7.0"
+    "mongodb": "^6.20.0"
   },
   "files": [
     "out/**",
