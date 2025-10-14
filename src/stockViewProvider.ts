@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { MongoClient, Db } from 'mongodb';
+import * as logger from './logger';
 
 export class StockViewProvider implements vscode.WebviewViewProvider {
   private _view?: vscode.WebviewView;
@@ -76,7 +77,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
     this.mongoUri = resolved;
     // close previous client and reconnect
     if (this.client) {
-      try { await this.client.close(); } catch (err) { console.warn('error closing client', err); }
+      try { await this.client.close(); } catch (err) { logger.warn('error closing client', err); }
       this.client = null;
       this.db = null;
     }
@@ -107,11 +108,11 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
     try {
       // redact credentials for logging
       const redacted = this.mongoUri.replace(/(mongodb:\/\/)([^@\/]+)@/, '$1***:***@');
-      console.log('[great-stock] Connecting to MongoDB with URI:', redacted);
+      logger.info('[great-stock] Connecting to MongoDB with URI:', redacted);
       await this.connectMongo();
-      console.log('[great-stock] Successfully connected to MongoDB');
+      logger.info('[great-stock] Successfully connected to MongoDB');
     } catch (err) {
-      console.error('[great-stock] 无法连接到 MongoDB', err);
+      logger.error('[great-stock] 无法连接到 MongoDB', err);
       try { vscode.window.showErrorMessage('无法连接到 MongoDB: ' + ((err as any)?.message || String(err))); } catch {}
     }
   }
@@ -121,7 +122,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
    * and initial UI state.
    */
   async resolveWebviewView(webviewView: vscode.WebviewView, context: vscode.WebviewViewResolveContext, _token: vscode.CancellationToken) {
-  console.log('[great-stock] StockViewProvider.resolveWebviewView called');
+  logger.debug('[great-stock] StockViewProvider.resolveWebviewView called');
     this._view = webviewView;
     
     webviewView.webview.options = {
@@ -130,9 +131,9 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
     };
     try {
       webviewView.webview.html = await this.getHtmlForWebview(webviewView.webview);
-      console.log('[great-stock] Webview HTML set successfully');
+      logger.debug('[great-stock] Webview HTML set successfully');
     } catch (error) {
-      console.error('[great-stock] Error setting webview HTML:', error);
+      logger.error('[great-stock] Error setting webview HTML:', error);
       webviewView.webview.html = this.getErrorHtml('Failed to load view');
     }
 
@@ -165,7 +166,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
           if (detail && (detail as any).sec_uiq_code) {
             const secUiq = (detail as any).sec_uiq_code;
             const price = await this.getLatestPriceForSecUiq(secUiq);
-            try { await this.persistSelection(msg.ticker); } catch (e) { console.warn('persistSelection failed', e); }
+            try { await this.persistSelection(msg.ticker); } catch (e) { logger.warn('persistSelection failed', e); }
             this.selectedTicker = msg.ticker;
             this.selectedDetail = detail;
             this.updateStatusBarWithPrice(msg.ticker, price, detail);
@@ -178,7 +179,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
           return;
         }
       } catch (error) {
-  console.error('[great-stock] Error handling message:', error);
+  logger.error('[great-stock] Error handling message:', error);
         webviewView.webview.postMessage({ type: 'error', message: 'Failed to process request' });
         this.updateStatusBarMessage('error loading data');
       }
@@ -215,7 +216,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
       ).limit(10).toArray();
       return rows;
     } catch (err) {
-      console.error('searchStocks error', err);
+      logger.error('searchStocks error', err);
       return [];
     }
   }
@@ -231,7 +232,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
       const row = await col.findOne({ asset_class: 'E', ticker_symbol: ticker }, { projection: { _id: 0 } });
       return row || null;
     } catch (err) {
-      console.error('getStockDetail error', err);
+      logger.error('getStockDetail error', err);
       return null;
     }
   }
@@ -251,7 +252,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
       );
       return row || null;
     } catch (err) {
-      console.error('getLatestPriceForSecUiq error', err);
+      logger.error('getLatestPriceForSecUiq error', err);
       return null;
     }
   }
@@ -261,7 +262,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
    */
   public async dispose() {
     if (this.client) {
-      try { await this.client.close(); } catch (err) { console.warn('dispose close error', err); }
+      try { await this.client.close(); } catch (err) { logger.warn('dispose close error', err); }
       this.client = null;
       this.db = null;
     }
@@ -284,7 +285,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
         await this.context.workspaceState.update('greatStock.selectedTicker', ticker);
       }
     } catch (err) {
-      console.warn('persistSelection error', err);
+      logger.warn('persistSelection error', err);
     }
   }
 
@@ -307,7 +308,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
         this.updateStatusBarMessage(ticker + ': no sec_uiq_code');
       }
     } catch (err) {
-      console.error('selectTicker error', err);
+      logger.error('selectTicker error', err);
       this.updateStatusBarMessage('error selecting ' + ticker);
     }
   }
@@ -325,7 +326,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
       this.selectedDetail = null;
       this.startOrStopAutoRefresh();
     } catch (err) {
-      console.warn('clearSelection error', err);
+      logger.warn('clearSelection error', err);
     }
   }
 
@@ -341,11 +342,11 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
         try {
           await this.selectTicker(ticker);
         } catch (err) {
-          console.warn('restorePersistedSelection failed', err);
+          logger.warn('restorePersistedSelection failed', err);
         }
       }
     } catch (err) {
-      console.warn('restorePersistedSelection error', err);
+      logger.warn('restorePersistedSelection error', err);
     }
   }
 
@@ -357,12 +358,12 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
       if (!(this.refreshIntervalSec > 0)) return; // disabled
       const ms = Math.max(1000, Math.floor(this.refreshIntervalSec * 1000));
       this.refreshTimer = setInterval(() => {
-        this.refreshSelectedTickerPrice().catch(err => console.warn('auto refresh failed', err));
+    this.refreshSelectedTickerPrice().catch(err => logger.warn('auto refresh failed', err));
       }, ms);
       // do not keep the Node process alive solely for this timer (useful for tests)
       try { (this.refreshTimer as any)?.unref?.(); } catch {}
     } catch (err) {
-      console.warn('startOrStopAutoRefresh error', err);
+      logger.warn('startOrStopAutoRefresh error', err);
     }
   }
 
@@ -374,7 +375,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
       const price = await this.getLatestPriceForSecUiq(secUiq);
       this.updateStatusBarWithPrice(this.selectedTicker, price, this.selectedDetail);
     } catch (err) {
-      console.warn('refreshSelectedTickerPrice error', err);
+      logger.warn('refreshSelectedTickerPrice error', err);
     }
   }
 
@@ -466,11 +467,11 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
       sbi.text = text || `${ticker}: 无行情数据`;
       sbi.tooltip = `更新时间: ${timeStr}`;
       sbi.show();
-  console.log('[great-stock] statusBar updated:', sbi.text);
+  logger.debug('[great-stock] statusBar updated:', sbi.text);
       // notify webview selection update if visible
       this._view?.webview.postMessage({ type: 'selectedStock', ticker, detail, price: priceRow });
     } catch (err) {
-      console.error('updateStatusBarWithPrice error', err);
+      logger.error('updateStatusBarWithPrice error', err);
     }
   }
 
@@ -484,7 +485,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
       if (!sbi) return;
       sbi.text = message;
       sbi.show();
-      console.log('[great-stock] statusBar message:', message);
+      logger.debug('[great-stock] statusBar message:', message);
     } catch (err) {}
   }
 
@@ -494,7 +495,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
       const cfg = vscode.workspace.getConfiguration('greatStock');
       const val = (cfg.get<string>('statusBarAlignment') || 'right').toLowerCase();
       this.statusBarAlignment = val === 'left' ? vscode.StatusBarAlignment.Left : vscode.StatusBarAlignment.Right;
-      console.log('[great-stock] status bar alignment set to', val);
+  logger.debug('[great-stock] status bar alignment set to', val);
     } catch {
       this.statusBarAlignment = vscode.StatusBarAlignment.Right;
     }
@@ -507,7 +508,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
       this.statusBarItem = vscode.window.createStatusBarItem(this.statusBarAlignment, priority);
       this.statusBarItem.text = 'Stocks: —';
       this.statusBarItem.show();
-      console.log('[great-stock] created statusBarItem on', this.statusBarAlignment === vscode.StatusBarAlignment.Left ? 'left' : 'right', 'priority=', priority);
+  logger.debug('[great-stock] created statusBarItem on', this.statusBarAlignment === vscode.StatusBarAlignment.Left ? 'left' : 'right', 'priority=', priority);
     } catch (err) {
       this.statusBarItem = null;
     }

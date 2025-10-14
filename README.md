@@ -20,6 +20,36 @@ npm install
 npm run compile
 ```
 
+## 查看插件日志（Output 面板）
+
+本扩展将调试/运行日志写入独立的 Output 通道，便于仅查看本插件的日志而不被其他扩展的输出干扰。
+
+- 在命令面板（F1 / Ctrl+Shift+P）中运行命令：`显示 Great Stock 输出`（命令 id: `great-stock.showLogs`）。
+- 或者打开侧边栏菜单：View -> Output，然后在右上角的下拉列表中选择 `Great Stock`。
+
+日志按行写入，前缀包含 ISO 时间戳与日志级别（例如 `[2025-10-14T08:00:00.000Z] [INFO] ...`）。
+
+如果 Output 通道未打开，执行 `great-stock.showLogs` 会自动打开它。
+
+## 配置日志级别
+
+通过 settings（用户或工作区）可以控制扩展输出的详细程度：
+
+- 配置项：`greatStock.logLevel`
+- 可选值：`"error"`, `"warn"`, `"info"`, `"debug"`
+- 默认：`"info"`
+
+示例（在 settings.json 中添加）：
+
+```json
+{
+	"greatStock.logLevel": "debug"
+}
+```
+
+将日志级别设为 `debug` 可以在开发或排查问题时获取更多细节；设为 `error` 则仅记录错误以减少噪音。
+
+
 2. 准备示例数据（本地 MongoDB，示例脚本位于 `data/init_mongo.js`）：
 
 ```bash

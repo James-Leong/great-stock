@@ -127,6 +127,13 @@
           "default": "",
           "description": "MongoDB URI 的额外查询参数（例如 ?authSource=admin&ssl=true）"
         }
+        ,
+        "greatStock.logLevel": {
+          "type": "string",
+          "enum": ["error", "warn", "info", "debug"],
+          "default": "info",
+          "description": "日志级别：error/warn/info/debug。控制在扩展输出中显示的日志详细程度。"
+        }
       }
     },
     "commands": [
@@ -145,6 +152,10 @@
       ,{
         "command": "great-stock.saveMongoPassword",
         "title": "在 SecretStorage 中保存 MongoDB 密码"
+      }
+      ,{
+        "command": "great-stock.showLogs",
+        "title": "显示 Great Stock 输出"
       }
     ]
   }

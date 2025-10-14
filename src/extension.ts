@@ -1,8 +1,11 @@
 import * as vscode from 'vscode';
 import { StockViewProvider } from './stockViewProvider';
+import * as logger from './logger';
 
 export async function activate(context: vscode.ExtensionContext) {
-  console.log('[great-stock] Extension is being activated');
+  // initialize logger channel
+  logger.initLogger(context);
+  logger.info('[great-stock] Extension is being activated');
   const cfg = vscode.workspace.getConfiguration('greatStock');
 
   /**
@@ -18,7 +21,7 @@ export async function activate(context: vscode.ExtensionContext) {
         else if (inspect.globalValue !== undefined) await cfg.update('mongoPassword', '', vscode.ConfigurationTarget.Global);
       }
     } catch (err) {
-      console.warn('Failed to clear plaintext mongoPassword from configuration', err);
+      logger.warn('Failed to clear plaintext mongoPassword from configuration', err);
     }
   }
 
@@ -40,7 +43,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
   // Try to read password from SecretStorage first
   let secretPass: string | undefined;
-  try { secretPass = await context.secrets.get('greatStock.mongoPassword'); } catch (err) { console.warn('SecretStorage read error', err); }
+  try { secretPass = await context.secrets.get('greatStock.mongoPassword'); } catch (err) { logger.warn('SecretStorage read error', err); }
 
     const passFromConfig = cfg.get<string>('mongoPassword') || '';
 
@@ -55,7 +58,7 @@ export async function activate(context: vscode.ExtensionContext) {
           secretPass = passFromConfig;
           vscode.window.showInformationMessage('MongoDB password moved to SecretStorage');
         } catch (err) {
-          console.warn('Failed migrating secret', err);
+          logger.warn('Failed migrating secret', err);
         }
       }
     }
@@ -70,9 +73,9 @@ export async function activate(context: vscode.ExtensionContext) {
   try {
     const disposable = vscode.window.registerWebviewViewProvider('stockView', provider);
     context.subscriptions.push(disposable);
-    console.log('[great-stock] registered webview view provider for "stockView"');
+    logger.info('[great-stock] registered webview view provider for "stockView"');
   } catch (err) {
-    console.error('[great-stock] failed to register webview view provider', err);
+    logger.error('[great-stock] failed to register webview view provider', err);
   }
 
   // listen for configuration changes and update provider's mongoUri
@@ -84,10 +87,10 @@ export async function activate(context: vscode.ExtensionContext) {
         try {
           await (provider as any).updateMongoUri(newUri);
         } catch (err) {
-          console.error('Failed to update mongoUri', err);
+          logger.error('Failed to update mongoUri', err);
         }
       } catch (err) {
-        console.error('Failed to rebuild mongoUri after config change', err);
+        logger.error('Failed to rebuild mongoUri after config change', err);
       }
     }
   });
@@ -106,6 +109,22 @@ export async function activate(context: vscode.ExtensionContext) {
       }
     })
   );
+
+    // Command to show the extension Output channel
+    context.subscriptions.push(
+      vscode.commands.registerCommand('great-stock.showLogs', () => {
+        try {
+          const ch = (logger as any).getChannel?.();
+          if (ch) {
+            ch.show(true);
+          } else {
+            vscode.window.showInformationMessage('Logger channel is not available');
+          }
+        } catch (err) {
+          logger.warn('Failed to show logs', err);
+        }
+      })
+    );
 
   context.subscriptions.push(
     vscode.commands.registerCommand('great-stock.clearSelection', () => { try { (provider as any).clearSelection(); } catch (err) { console.error(err); } })
