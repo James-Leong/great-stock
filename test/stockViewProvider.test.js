@@ -89,7 +89,7 @@ test('searchStocks builds regex filter and limits results', async () => {
   assert.strictEqual(filter.asset_class, 'E');
   assert.strictEqual(filter.list_status_cd, 'L');
   assert.ok(filter.$or);
-  const re1 = filter.$or[0].ticker_symbol.$regex;
+  const re1 = filter.$or[0].sec_uiq_code.$regex;
   assert.ok(re1 instanceof RegExp);
   assert.ok(re1.flags.includes('i'));
   // the '*' is escaped in the regex source
@@ -113,20 +113,22 @@ test('updateStatusBarWithPrice formats text and tooltip', () => {
   assert.ok(vscodeMock._statusBarItem.showCalled > 0);
 });
 
-test('selectTicker sets selection, persists and updates status bar', async () => {
+test('Sets selection, persists and updates status bar', async () => {
   let persisted = undefined;
-  const ctx = { workspaceState: { get: () => undefined, update: async (k, v) => { if (k === 'greatStock.selectedTicker') persisted = v; } } };
+  const ctx = { workspaceState: { get: () => undefined, update: async (k, v) => { if (k === 'greatStock.selectedSecUiq') persisted = v; } } };
   const provider = new StockViewProvider({} /* extensionUri */, 'mongodb://localhost:27017', ctx);
   providerInstances.push(provider);
   provider["refreshIntervalSec"] = 0;
   provider.statusBarItem = vscodeMock._statusBarItem;
 
-  // stub detail and price fetchers
-  provider.getStockDetail = async () => ({ sec_uiq_code: 'UQ1', sec_short_name: '名称' });
+  // stub detail and price fetchers (detail must include ticker_symbol if we want display ticker)
+  provider.getStockDetail = async () => ({ sec_uiq_code: 'UQ1', sec_short_name: '名称', ticker_symbol: 'ZZZ' });
   provider.getLatestPriceForSecUiq = async () => ({ close_price: 10, chg: 1, chg_pct: 0.1, utc_timestamp: 'x' });
 
-  await provider.selectTicker('ZZZ');
+  // use the new API: select by sec_uiq and provide display ticker
+  await provider.selectBySecUiq('UQ1', 'ZZZ');
   assert.strictEqual(provider.selectedTicker, 'ZZZ');
-  assert.strictEqual(persisted, 'ZZZ');
+  // persisted value should be the sec_uiq
+  assert.strictEqual(persisted, 'UQ1');
   assert.ok(vscodeMock._statusBarItem.text.includes('ZZZ 名称 10'));
 });

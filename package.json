@@ -28,11 +28,10 @@
     "mongodb",
     "finance"
   ],
-  "activationEvents": [
+    "activationEvents": [
     "onView:stockView",
     "onCommand:great-stock.setMongoUri",
     "onCommand:great-stock.clearSelection",
-    "onCommand:great-stock.selectTicker",
     "onCommand:great-stock.saveMongoPassword"
   ],
   "main": "./out/extension.js",
@@ -161,10 +160,6 @@
       {
         "command": "great-stock.clearSelection",
         "title": "清除已选择的股票"
-      },
-      {
-        "command": "great-stock.selectTicker",
-        "title": "通过命令选择股票"
       },
       {
         "command": "great-stock.saveMongoPassword",

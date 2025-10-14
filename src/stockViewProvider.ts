@@ -16,6 +16,8 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
   private refreshIntervalSec: number = 15; // default; will read from config
   private selectedTicker: string | null = null;
   private selectedDetail: any | null = null;
+  // internal unique identifier (sec_uiq_code) to use for database lookups and refresh
+  private selectedSecUiq: string | null = null;
 
   /**
    * StockViewProvider manages the Stocks webview and the MongoDB connection used to fetch data.
@@ -161,20 +163,26 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
         }
 
         if (msg.command === 'selectStock') {
-          // fetch asset detail and latest price, then persist selection and update status bar
-          const detail = await this.getStockDetail(msg.ticker);
+          // webview MUST send sec_uiq (唯一标识) when selecting; ticker is display-only
+          const secUiq = msg.secUiq;
+          const displayTicker = msg.ticker;
+          if (!displayTicker) {
+            this.updateStatusBarMessage((displayTicker || 'unknown') + ': missing ticker');
+            return;
+          }
+          const detail = await this.getStockDetail(secUiq);
           if (detail && (detail as any).sec_uiq_code) {
-            const secUiq = (detail as any).sec_uiq_code;
             const price = await this.getLatestPriceForSecUiq(secUiq);
-            try { await this.persistSelection(msg.ticker); } catch (e) { logger.warn('persistSelection failed', e); }
-            this.selectedTicker = msg.ticker;
+            try { await this.persistSelection(secUiq); } catch (e) { logger.warn('persistSelection failed', e); }
+            this.selectedTicker = displayTicker || (detail as any).ticker_symbol || null;
+            this.selectedSecUiq = secUiq;
             this.selectedDetail = detail;
-            this.updateStatusBarWithPrice(msg.ticker, price, detail);
+            this.updateStatusBarWithPrice(this.selectedTicker || secUiq, price, detail);
             this.startOrStopAutoRefresh();
-            // notify webview to show selected stock
-            webviewView.webview.postMessage({ type: 'selectedStock', ticker: msg.ticker, detail, price });
+            // notify webview to show selected stock (include sec_uiq)
+            webviewView.webview.postMessage({ type: 'selectedStock', ticker: this.selectedTicker, sec_uiq: secUiq, detail, price });
           } else {
-            this.updateStatusBarMessage(`${msg.ticker}: no sec_uiq_code`);
+            this.updateStatusBarMessage((displayTicker || secUiq) + ': no sec_uiq_code');
           }
           return;
         }
@@ -199,20 +207,20 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
       const col = this.db.collection('asset_info');
       if (!query) return [];
       // build case-insensitive contains regex; escape regex special chars
-  // escape regex special chars
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  // Correct char class: /[.*+?^${}()|[\]\\]/ is equivalent to /[.*+?^${}()|[\]\]/; keep as double-escaped string
+      // escape regex special chars
+      const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      // Correct char class: /[.*+?^${}()|[\]\\]/ is equivalent to /[.*+?^${}()|[\]\]/; keep as double-escaped string
       const regex = new RegExp(escaped, 'i');
       const rows = await col.find(
         {
           asset_class: 'E',
           list_status_cd: 'L',
           $or: [
-            { sec_uiq_code: { $regex: regex } },  // table index: sec_uiq_code_1
+            { sec_uiq_code: { $regex: regex } },  // use indexed field for prefix search
             { sec_short_name: { $regex: regex } }
           ]
         },
-        { projection: { _id: 0, ticker_symbol: 1, sec_short_name: 1 } }
+        { projection: { _id: 0, sec_uiq_code: 1, ticker_symbol: 1, sec_short_name: 1 } }
       ).limit(10).toArray();
       return rows;
     } catch (err) {
@@ -224,12 +232,17 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
   /**
    * Fetch detailed asset information for a given ticker symbol. Returns null on error or not found.
    */
-  private async getStockDetail(ticker: string): Promise<any|null> {
+  private async getStockDetail(secUiq: string): Promise<any|null> {
     await this.ensureConnected();
     if (!this.db) return null;
     try {
+      if (!secUiq) return null;
       const col = this.db.collection('asset_info');
-      const row = await col.findOne({ asset_class: 'E', sec_uiq_code: { $regex: ticker } }, { projection: { _id: 0 } });
+      // Only lookup by the unique sec_uiq_code (exact match) — ticker_symbol is display-only
+      const row = await col.findOne(
+        { asset_class: 'E', sec_uiq_code: String(secUiq) },
+        { projection: { _id: 0 } }
+      );
       return row || null;
     } catch (err) {
       logger.error('getStockDetail error', err);
@@ -282,7 +295,8 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
   private async persistSelection(ticker: string) {
     try {
         if (this.context) {
-        await this.context.workspaceState.update('greatStock.selectedTicker', ticker);
+        // persist the unique sec_uiq_code as the selection key
+        await this.context.workspaceState.update('greatStock.selectedSecUiq', ticker);
       }
     } catch (err) {
       logger.warn('persistSelection error', err);
@@ -290,26 +304,25 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
   }
 
   /**
-   * Programmatically select a ticker: fetch details + latest price, persist selection and update status bar.
+   * Select a security by its unique sec_uiq_code. displayTicker is optional and used only for UI text.
    */
-  public async selectTicker(ticker: string) {
+  public async selectBySecUiq(secUiq: string, displayTicker?: string) {
     try {
-      // emulate same behavior as webview selection
-      const detail = await this.getStockDetail(ticker);
+      const detail = await this.getStockDetail(secUiq);
       if (detail && (detail as any).sec_uiq_code) {
-        const secUiq = (detail as any).sec_uiq_code;
         const price = await this.getLatestPriceForSecUiq(secUiq);
-        await this.persistSelection(ticker);
-        this.selectedTicker = ticker;
+        await this.persistSelection(secUiq);
+        this.selectedTicker = displayTicker || (detail as any).ticker_symbol || null;
+        this.selectedSecUiq = secUiq;
         this.selectedDetail = detail;
-        this.updateStatusBarWithPrice(ticker, price, detail);
+        this.updateStatusBarWithPrice(this.selectedTicker || secUiq, price, detail);
         this.startOrStopAutoRefresh();
       } else {
-        this.updateStatusBarMessage(ticker + ': no sec_uiq_code');
+        this.updateStatusBarMessage((displayTicker || secUiq) + ': no sec_uiq_code');
       }
     } catch (err) {
-      logger.error('selectTicker error', err);
-      this.updateStatusBarMessage('error selecting ' + ticker);
+      logger.error('selectBySecUiq error', err);
+      this.updateStatusBarMessage('error selecting ' + (displayTicker || secUiq));
     }
   }
 
@@ -336,11 +349,11 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
   private async restorePersistedSelection() {
     try {
       if (!this.context) return;
-  const ticker = this.context.workspaceState.get<string>('greatStock.selectedTicker');
-      if (ticker) {
-        // try to refresh data for the stored ticker but don't throw if fails
+  const sec = this.context.workspaceState.get<string>('greatStock.selectedSecUiq');
+      if (sec) {
+        // try to refresh data for the stored sec_uiq but don't throw if fails
         try {
-          await this.selectTicker(ticker);
+          await this.selectBySecUiq(sec);
         } catch (err) {
           logger.warn('restorePersistedSelection failed', err);
         }
@@ -370,7 +383,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
   private async refreshSelectedTickerPrice() {
     if (!this.selectedTicker || !this.selectedDetail) return;
     try {
-      const secUiq = (this.selectedDetail as any).sec_uiq_code;
+      const secUiq = this.selectedSecUiq || (this.selectedDetail as any).sec_uiq_code;
       if (!secUiq) return;
       const price = await this.getLatestPriceForSecUiq(secUiq);
       this.updateStatusBarWithPrice(this.selectedTicker, price, this.selectedDetail);

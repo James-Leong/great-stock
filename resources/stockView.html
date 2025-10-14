@@ -95,6 +95,7 @@
         const div = document.createElement('div');
         div.className = 'item';
         const ticker = (s.ticker_symbol || s.ticker || 'N/A');
+        const secUiq = (s.sec_uiq_code || 'N/A');
         const name = (s.sec_short_name || s.name || '');
         div.textContent = ticker + ' - ' + name;
         div.onclick = () => {
@@ -105,7 +106,8 @@
           // clear UI immediately
           qEl.value = '';
           hintEl.textContent = '选择已同步到状态栏';
-          vscode.postMessage({ command: 'selectStock', ticker });
+          console.log('Selected', secUiq, ticker);
+          vscode.postMessage({ command: 'selectStock', secUiq, ticker });
           // optimistically collapse list
           listEl.innerHTML = '';
         };
@@ -146,13 +148,15 @@
           e.preventDefault();
           const s = currentResults[activeIndex];
           const ticker = (s.ticker_symbol || s.ticker || '');
+          const secUiq = (s.sec_uiq_code || '');
           if (ticker) {
             // invalidate in-flight searches and clear input
             currentSearchToken++;
             if (tmr) { clearTimeout(tmr); tmr = null; }
             qEl.value = '';
             hintEl.textContent = '选择已同步到状态栏';
-            vscode.postMessage({ command: 'selectStock', ticker });
+            console.log('Selected', secUiq, ticker);
+            vscode.postMessage({ command: 'selectStock', secUiq, ticker });
             listEl.innerHTML = '';
           }
         }
@@ -177,6 +181,7 @@
           return;
         }
         hintEl.textContent = (msg.data && msg.data.length) ? ('找到 ' + msg.data.length + ' 条结果') : '未找到匹配结果';
+        console.log('Search results', msg.data);
         renderList(msg.data || []);
       }
       if (msg.type === 'selectedStock') {

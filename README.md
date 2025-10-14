@@ -101,7 +101,6 @@ npm run compile   # 编译 TypeScript
 
 - `great-stock.setMongoUri` — 通过输入框临时设置 MongoDB URI
 - `great-stock.clearSelection` — 清除当前已选择的股票（并清空状态栏显示）
-- `great-stock.selectTicker` — 通过命令交互或参数直接选择股票（适合脚本/快捷方式）
 - `great-stock.saveMongoPassword` — 将 Mongo 密码保存到 VS Code SecretStorage
 
 ## 示例：初始化数据

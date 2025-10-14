@@ -130,17 +130,6 @@ export async function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand('great-stock.clearSelection', () => { try { (provider as any).clearSelection(); } catch (err) { console.error(err); } })
   );
 
-  context.subscriptions.push(
-  vscode.commands.registerCommand('great-stock.selectTicker', async (ticker?: string) => {
-      // if no ticker provided, prompt user
-      let t = ticker;
-      if (!t) t = await vscode.window.showInputBox({ prompt: 'Enter ticker to select' });
-      if (t) {
-        try { await (provider as any).selectTicker(t); } catch (err) { console.error(err); }
-      }
-    })
-  );
-
   // Command to securely store MongoDB password in SecretStorage
   context.subscriptions.push(
     vscode.commands.registerCommand('great-stock.saveMongoPassword', async () => {
