@@ -8,7 +8,6 @@ lerna-debug.log*
 # Build / output
 out/
 dist/
-build/
 lib/
 /.parcel-cache/
 .cache/
@@ -32,7 +31,7 @@ coverage/
 .nyc_output/
 
 # VS Code
-.vscode/
+# .vscode/
 .vscode-test/
 *.vsix
 
@@ -56,6 +55,5 @@ Thumbs.db
 # but keep compiled assets in the declared outDir (out/) so those can be published if desired
 *.js
 *.js.map
-!out/**/*.js
-!out/**/*.js.map
+!build/**/*.js
 !test/**/*.js
