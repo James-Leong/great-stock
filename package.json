@@ -15,7 +15,7 @@
   "homepage": "https://github.com:James-Leong/great-stock#readme",
   "engines": {
     "vscode": "^1.74.0",
-    "node": ">=16.14.0"
+    "node": ">=20"
   },
   "categories": [
     "Other"
@@ -37,7 +37,8 @@
   ],
   "main": "./out/extension.js",
   "scripts": {
-    "vscode:prepublish": "npm run compile",
+    "vscode:prepublish": "npm run bundle",
+    "bundle": "node build/bundle.js",
     "compile": "tsc -p .",
     "watch": "tsc -w -p .",
     "pretest": "npm run compile",
@@ -47,13 +48,22 @@
     "package": "npx --yes @vscode/vsce package"
   },
   "devDependencies": {
-    "@types/node": "^18.0.0",
+    "@types/node": "^20.0.0",
     "@types/vscode": "^1.74.0",
+    "esbuild": "^0.25.10",
     "typescript": "^5.0.0"
   },
   "dependencies": {
     "mongodb": "^5.7.0"
   },
+  "files": [
+    "out/**",
+    "resources/**",
+    "package.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "contributes": {
     "viewsContainers": {
       "activitybar": [
@@ -77,11 +87,14 @@
     },
     "configuration": {
       "type": "object",
-  "title": "Great Stock",
+      "title": "Great Stock",
       "properties": {
         "greatStock.statusBarAlignment": {
           "type": "string",
-          "enum": ["left", "right"],
+          "enum": [
+            "left",
+            "right"
+          ],
           "default": "left",
           "description": "状态栏行情显示位置：左侧(left) 或 右侧(right)"
         },
@@ -126,11 +139,15 @@
           "type": "string",
           "default": "",
           "description": "MongoDB URI 的额外查询参数（例如 ?authSource=admin&ssl=true）"
-        }
-        ,
+        },
         "greatStock.logLevel": {
           "type": "string",
-          "enum": ["error", "warn", "info", "debug"],
+          "enum": [
+            "error",
+            "warn",
+            "info",
+            "debug"
+          ],
           "default": "info",
           "description": "日志级别：error/warn/info/debug。控制在扩展输出中显示的日志详细程度。"
         }
@@ -148,12 +165,12 @@
       {
         "command": "great-stock.selectTicker",
         "title": "通过命令选择股票"
-      }
-      ,{
+      },
+      {
         "command": "great-stock.saveMongoPassword",
         "title": "在 SecretStorage 中保存 MongoDB 密码"
-      }
-      ,{
+      },
+      {
         "command": "great-stock.showLogs",
         "title": "显示 Great Stock 输出"
       }
