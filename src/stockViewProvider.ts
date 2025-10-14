@@ -208,7 +208,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
           asset_class: 'E',
           list_status_cd: 'L',
           $or: [
-            { ticker_symbol: { $regex: regex } },
+            { sec_uiq_code: { $regex: regex } },  // table index: sec_uiq_code_1
             { sec_short_name: { $regex: regex } }
           ]
         },
@@ -229,7 +229,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
     if (!this.db) return null;
     try {
       const col = this.db.collection('asset_info');
-      const row = await col.findOne({ asset_class: 'E', ticker_symbol: ticker }, { projection: { _id: 0 } });
+      const row = await col.findOne({ asset_class: 'E', sec_uiq_code: { $regex: ticker } }, { projection: { _id: 0 } });
       return row || null;
     } catch (err) {
       logger.error('getStockDetail error', err);
