@@ -146,13 +146,14 @@ node data/init_mongo.js mongodb://localhost:27017
 可使用 `vsce` 打包扩展：
 
 ```bash
+npm ci
+npm run compile
 npm install -g vsce
 vsce package
-
-CI 会对编译与打包进行基础检查；如需自动发布可新增工作流并在仓库 Secrets 中配置 `VSCE_PAT`。
 ```
 
 这会生成 `great-stock-<version>.vsix`，可以在 VS Code 中通过 "Extensions: Install from VSIX..." 安装。
+
 
 ## 许可证
 
