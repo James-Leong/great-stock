@@ -11,7 +11,8 @@ const path = require('path');
       target: ['node16'],
       outfile: path.join(outdir, 'extension.js'),
       sourcemap: false,
-      external: ['vscode', 'mongodb'],
+      // Keep 'vscode' external because it is provided by the host environment.
+      external: ['vscode'],
       format: 'cjs',
       logLevel: 'info'
     });
