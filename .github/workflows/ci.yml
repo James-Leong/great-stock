@@ -24,7 +24,7 @@ jobs:
         id: package
         # build the vsix and write output path as step output
         run: |
-          npx --yes @vscode/vsce package --no-dependencies
+          npm run package
           # find the generated .vsix (matches great-stock-*.vsix)
           FILE=$(ls -1t great-stock-*.vsix | head -n1 || true)
           if [ -z "$FILE" ]; then

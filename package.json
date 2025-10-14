@@ -41,10 +41,10 @@
     "compile": "tsc -p .",
     "watch": "tsc -w -p .",
     "pretest": "npm run compile",
-  "test": "node --test test",
+    "test": "node --test test",
     "lint": "echo 'no lint configured'",
     "check": "npm run compile",
-    "package": "npx @vscode/vsce package"
+    "package": "npx --yes @vscode/vsce package"
   },
   "devDependencies": {
     "@types/node": "^18.0.0",
