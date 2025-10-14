@@ -1,4 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="8" fill="#2c7be5" />
-  <polyline points="10,42 24,26 36,34 54,14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+<svg width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+
+ <g>
+  <title>Layer 1</title>
+  <polyline stroke-width="5" id="svg_2" stroke-linejoin="round" stroke-linecap="round" stroke="#999999" fill="none" points="10.416665464639664,46.16665458679199 24.416665464639664,30.166654586791992 36.416665464639664,38.16665458679199 54.416665464639664,18.166654586791992 "/>
+ </g>
 </svg>

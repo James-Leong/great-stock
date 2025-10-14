@@ -56,7 +56,7 @@
   },
   "contributes": {
     "viewsContainers": {
-      "panel": [
+      "activitybar": [
         {
           "id": "stockPanelContainer",
           "title": "Stocks",
