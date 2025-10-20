@@ -43,7 +43,7 @@ jobs:
       # Optional: create GitHub Release and attach VSIX on tag pushes (e.g., v1.2.3)
       - name: Create Release on tag
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           files: ${{ steps.package.outputs.vsix }}
         env:
